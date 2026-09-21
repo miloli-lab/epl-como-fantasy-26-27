@@ -197,6 +197,37 @@ try {
   report(`reverse: B back to ${walletBudget(cfg) - 400}`, (await remainingOf(B)) === walletBudget(cfg) - 400, `${await remainingOf(B)}`);
   report("reverse: player back with A", (await ownerOf(P_A_MID)) === A, `owner ${await ownerOf(P_A_MID)}`);
 
+  // --- THE RULE: a player-only trade moves NO money (owner ruling, Sep 2026).
+  // Both sides' spent and remaining must come out byte-identical, and the
+  // player keeps the recorded price his original buyer paid.
+  {
+    const before = await buildStatePayload(sql, cfg);
+    const aBefore = before.managers.find((m) => m.id === A);
+    const bBefore = before.managers.find((m) => m.id === B);
+    const swap = await recordTrade(sql, cfg, {
+      managerA: A, managerB: B, playersAToB: [P_A_MID],
+      reason: "player-only move, no cash", actor: ACTOR,
+    });
+    report("no-cash trade: recorded", swap.ok === true, swap.ok ? "" : swap.message);
+    const after = await buildStatePayload(sql, cfg);
+    const aAfter = after.managers.find((m) => m.id === A);
+    const bAfter = after.managers.find((m) => m.id === B);
+    report("no-cash trade: giver's spent and remaining are unchanged",
+      aAfter.spent === aBefore.spent && aAfter.remaining === aBefore.remaining,
+      `spent ${aBefore.spent}->${aAfter.spent}, remaining ${aBefore.remaining}->${aAfter.remaining}`);
+    report("no-cash trade: receiver's spent and remaining are unchanged",
+      bAfter.spent === bBefore.spent && bAfter.remaining === bBefore.remaining,
+      `spent ${bBefore.spent}->${bAfter.spent}, remaining ${bBefore.remaining}->${bAfter.remaining}`);
+    const moved = bAfter.squad.find((pl) => pl.playerId === P_A_MID);
+    report("no-cash trade: the player keeps his recorded price on the new squad",
+      moved != null && moved.price === 500, `${moved?.price}`);
+    // Put the world back for the checks that follow.
+    await recordTrade(sql, cfg, {
+      managerA: A, managerB: B, playersBToA: [P_A_MID],
+      reason: "restore", actor: ACTOR,
+    });
+  }
+
   // --- #15 regression: a traded-away player un-completes the giver ------
   // (proves managerCompleteness/derivation counts ownership through trades.)
   {

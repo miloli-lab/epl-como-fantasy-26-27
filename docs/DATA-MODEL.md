@@ -65,7 +65,7 @@ app_state      singleton row (id = 1): phase, paused, current_player_id,
 
 ## Derived at read time (views or query-layer functions)
 
-- `spend(m)` = sum of sale prices of players currently owned by m (salary travels through trades) + net cash paid in trades.
+- `spend(m)` = the sale prices of m's OWN purchases (every sales row m bought, auction or waiver, sunk and never refunded even after the player is traded away or dropped) + net cash paid in trades. It is NOT the sum of currently-owned salaries: a trade moves the player and his recorded price, never the spend.
 - `remaining(m)` = budget - spend(m).
 - `fills(m)` = counts by position of owned players; `open(m)` = 15 - total.
 - `max_bid(m)` = `remaining(m) - min_open_bid x (open(m) - 1)`; blocked if no open slot for the current lot's position or squad complete. `min_open_bid` is the lowest tier's opening bid, from config.

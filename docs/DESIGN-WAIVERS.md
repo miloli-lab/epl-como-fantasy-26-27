@@ -37,7 +37,7 @@ Three product shifts fall out of this:
 
 1. **The site becomes period-centric.** The top-level navigation is the season's phases; each phase carries the same five sub-views (budget, squads, ledger, trades, charts and analysis). The current phase is live; future phases are locked; past phases are frozen archives.
 2. **Managers become writers.** The auction app had one writer (the commissioner console). The waiver form is a manager-facing write path, gated by a per-manager token. Tokens are the only credential; there are no accounts.
-3. **Money only ever goes down.** Consistent with the auction-era trade money model, spend is monotonic: waiver wins subtract the winning bid from the wallet, and drops refund nothing. Remaining budget is still derived at read time, never stored.
+3. **Money only goes down through play.** Waiver wins, retention and cash sent in trades come out of the wallet, and nothing a manager does puts money back: drops refund nothing, and a trade moves no spend. Wallets only rise through league-wide cash injections, the same for every manager and announced in advance. Remaining budget is still derived at read time, never stored.
 
 ## 2. Information architecture
 
@@ -68,7 +68,7 @@ At close, the period freezes into an archive: a summary page (who won what, tran
 
 ### 2.3 Trades in the waiver era
 
-Trades stay open all season (owner ruling). The mechanics are unchanged from auction night: two-sided player and/or cash moves, entered by the Commissioners in the console, validated with the same guardrails (no negative budgets, position quotas, squads at 15), audited, salaries traveling with players and no refunds on either side.
+Trades stay open all season (owner ruling). The mechanics are unchanged from auction night: two-sided player and/or cash moves, entered by the Commissioners in the console, validated with the same guardrails (no negative budgets, position quotas, squads at 15), audited. A trade moves players and their recorded prices, never spend; only cash included in the deal moves money, and there are no refunds on either side.
 
 What changes is bookkeeping and presentation:
 
@@ -192,7 +192,7 @@ Consequences worth stating plainly:
 - A manager wins at most the number of players they nominated to drop, position by position. Win rights are consumed as awards happen, highest bid first.
 - A skipped bid never removes the player: if the top bid on a player is skipped (no slot, no funds), the next-highest bid on that same player is evaluated normally. Players "return to the pool for others" automatically because the walk continues.
 - Drops execute only against wins. Nominated players whose slots were never consumed stay on the squad, untouched.
-- No refund on drops; the released player's salary simply leaves with them. Spend only rises; remaining only falls.
+- No refund on drops; the released player leaves with his recorded price and the money stays spent. Spend only rises; remaining only falls.
 - Funds are checked against the working budget, so early wins can price a manager out of their own later bids; those later bids skip without spending.
 - Any manager with no effective form simply sits the period out.
 

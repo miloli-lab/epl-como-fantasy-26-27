@@ -327,9 +327,19 @@ function RulebookBody() {
           <p>
             Trades are free - there is no brokerage fee - and allowed both during the auction and all
             year round. During a pause in the draft, the auctioneer can enter a trade between two
-            managers: players, cash, or both. Salaries travel with the player: trade away a $1,000
-            player and $1,000 of spend moves off your budget and onto theirs, and cash can settle any
-            difference.
+            managers: players, cash, or both.
+          </p>
+          <p>
+            <strong>A trade swaps players only. It does not move money.</strong> Each
+            manager&apos;s spent and remaining budget stay exactly as they were, unless cash is
+            part of the deal - then only that cash moves. Trading a player away does not give you
+            his price back, and taking one on does not add his price to your spend.
+          </p>
+          <p>
+            <strong>Every player keeps his recorded price</strong> - the price he was originally
+            bought for, at the auction or at a waiver - no matter how many times he is traded.
+            That recorded price is what shows against him on the ledger, and it is what the
+            current owner pays to retain him at the January rebid.
           </p>
           <p>
             Trades are guarded: no manager&apos;s budget can go negative, position quotas are
@@ -374,9 +384,10 @@ function RulebookBody() {
             auction is archived the same way as the first period, &quot;Bid 1&quot;.
           </p>
           <p>
-            Money only ever goes down. A waiver win subtracts the winning bid from your wallet, and
-            nothing you ever pay comes back (see No refunds, below). What you do not spend now is
-            your firepower for the January rebid.
+            Money only goes down through play. Waiver wins, retention and cash sent in trades come
+            out of your wallet, and nothing you do puts money back. Wallets only go up through
+            league-wide cash injections, which are the same for every manager and announced in
+            advance.
           </p>
         </div>
       </section>
@@ -387,14 +398,15 @@ function RulebookBody() {
         <div className="rb-card rb-prose">
           <p>
             <strong>There are no refunds on a player, ever, under any circumstance.</strong> The
-            money you pay at a hammer or win at a waiver leaves your wallet permanently. It does
-            not come back if:
+            money you pay at a hammer, or on a winning waiver bid, leaves your wallet
+            permanently. It does not come back if:
           </p>
           <ul>
             <li>you drop him at a waiver, or trade him away;</li>
             <li>he leaves the Premier League entirely, transferred abroad or otherwise;</li>
             <li>he suffers a season-ending or career-ending injury;</li>
-            <li>he retires, loses his place, or simply never plays again.</li>
+            <li>he is suspended, loses form, loses his place, or simply never plays again;</li>
+            <li>he retires.</li>
           </ul>
           <p>
             The list is illustrative, not exhaustive. The rule is the simple one: once the money
@@ -550,9 +562,9 @@ function RulebookBody() {
         </h2>
         <div className="rb-card rb-prose">
           <p>
-            The waiver rules above are ratified and live; this section covers only the part of the
-            season economy that is still to be settled - the January rebid. Background lives in{" "}
-            <code>docs/SEASON-ECONOMY.md</code>.
+            The waiver rules above are ratified and live, and so is the retention rule below. What
+            is still open on the January rebid is its date and the size of the cash injections.
+            Background lives in <code>docs/SEASON-ECONOMY.md</code>.
           </p>
           <p>
             The wallet model: each manager has one wallet for the entire season. Money left unspent
@@ -573,18 +585,26 @@ function RulebookBody() {
             </div>
           </div>
           <p>
-            <strong>The rebid (January, date to be confirmed):</strong> the working proposal is a
-            cash injection and a retention rule - each manager may keep any player they own at the
-            price they paid, everyone else returns to the pool, and the two-phase auction reruns
-            over the released players. Injection amounts, the retention mechanics and the exact date
-            are the open decisions.
+            <strong>Retention at the January rebid (decided).</strong> To keep a player through the
+            rebid you pay his recorded price again, out of your wallet. His recorded price is what
+            he was originally bought for: his auction price, or his winning bid if you won him on
+            waivers.
+          </p>
+          <p>
+            For a player who has been traded, the recorded price is <em>what the original buyer
+            paid</em>, and the manager who owns him at the rebid is the one who pays it. If a
+            manager bought a midfielder for $380 and later traded him away, the manager holding
+            him in January pays $380 to keep him.
+          </p>
+          <p>
+            Any player you do not retain goes back into the pool and is auctioned again. You get
+            no money back for him - what you paid in August stays spent.
           </p>
           <div className="rb-provisional-note">
             Still open - not yet decided:
             <ul>
               <li>the January rebid date (the owners&apos; poll is pending)</li>
               <li>rebid cash injections and amounts</li>
-              <li>the retention rule&apos;s final shape</li>
             </ul>
           </div>
         </div>

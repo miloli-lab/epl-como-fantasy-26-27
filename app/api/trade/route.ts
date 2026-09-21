@@ -1,8 +1,10 @@
 // POST /api/trade - record a two-sided trade (players and/or cash between two
 // managers). Commissioner-gated; all guardrails (ownership, no negative
 // budget, quotas, squad <= 15) are enforced server-side inside a serialising
-// transaction (lib/trade-core.mjs). Salaries travel with players; cash settles
-// the difference; both managers' budgets and max bids recompute on the board.
+// transaction (lib/trade-core.mjs). A trade moves PLAYERS, not spend: each
+// side's spent and remaining are unchanged unless cash is part of the deal,
+// and the player carries his recorded price to his new squad. Both managers'
+// budgets and max bids recompute on the board.
 
 import { NextResponse } from "next/server";
 import { requireCommissioner } from "@/lib/auth";

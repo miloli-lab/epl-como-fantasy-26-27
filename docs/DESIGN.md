@@ -44,7 +44,7 @@ PHASE 2 (nomination rotation)
 
 - **Phase 1 has no nomination** - lot order is FPL price descending, shuffled within tier. The console can see ~5 lots ahead; the room learns the next name only when the current lot closes. (An earlier draft of this doc said "no nomination phase" full stop - superseded: phase 2 IS nominated, in fixed rotation.)
 - **Pause** is a first-class control: the auctioneer can pause for trades, discussion, or a break, and every surface shows a clear PAUSED state.
-- **Trades are v1**: during a pause the auctioneer enters a two-sided trade (players and/or cash). Salaries travel with players; cash settles differences; guardrails enforce no negative budgets, quotas respected, squads <= 15. The board announces recorded trades.
+- **Trades are v1**: during a pause the auctioneer enters a two-sided trade (players and/or cash). A trade moves players, NOT money: each manager's spent and remaining are unchanged unless cash is included. Every player keeps the recorded price his original buyer paid. Guardrails enforce no negative budgets, quotas respected, squads <= 15. The board announces recorded trades.
 - The auctioneer is the **single writer**, so there is no bid contention to resolve.
 - **Player overlay on the block:** club-themed banner, official photo, last-season stats picked by role, overall + positional points rank, prior-season Como owner line (hidden if data absent), morning news brief, and a sealed-value chip (`CLAUDE VALUE - SEALED UNTIL THE HAMMER`).
 

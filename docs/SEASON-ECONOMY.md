@@ -37,10 +37,20 @@ shows the auction-night wallets.
 
 ## Retention at the rebid (the deliberate squeeze)
 
-At auction two a manager may retain any player they own **at the price they
-paid in August**. Everyone not retained goes back into the pool. **There is
-no retention cap (decided 9 Jul): retain as many players as you can afford
-from your February pot.**
+**DECIDED (owner ruling, Sep 2026).** At auction two a manager may retain any
+player they own by paying that player's **recorded price** again, out of their
+wallet. The recorded price is what the player was originally bought for: his
+August auction price, or his winning bid if he was won on waivers.
+
+For a player who has been **traded**, the recorded price is what the ORIGINAL
+BUYER paid, and the manager holding him at the rebid is the one who pays it.
+A midfielder bought for $380 and later traded still costs $380 to retain, and
+his new owner pays that, not the manager who bought him. This follows from the
+trade money model: a trade moves the player and his recorded price, never spend.
+
+Everyone not retained goes back into the pool, with no money back for them.
+**There is no retention cap (decided 9 Jul): retain as many players as you can
+afford from your February pot.**
 
 The February injection is $2,000, not $3,000. Same retention price, smaller
 pot: a $1,000 August star cost 33% of the August budget but eats 50% of the

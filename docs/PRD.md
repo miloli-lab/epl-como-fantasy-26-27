@@ -47,7 +47,7 @@ Tiers 1-4 run in Phase 1; Tier 5 is bid for by nomination in Phase 2. (Exact Tie
 ### Trades (v1 must-have in-auction; free and year-round)
 - **Free** (no brokerage fee), allowed in-auction and all year round.
 - Entered by the auctioneer during a pause: players and/or cash between two managers.
-- **Salaries travel with players** - trade a $1,000 player away and $1,000 comes off your spend and onto theirs; cash settles differences.
+- **Trades move players, not money** - a trade swaps players only; each manager's spent and remaining are unchanged unless cash is part of the deal, and then only that cash moves. Every player keeps his RECORDED PRICE (what his original buyer paid) wherever he ends up, and that is what his current owner pays to retain him at the rebid.
 - Guardrails: no negative budgets, position quotas respected, squads stay at or under 15. Both budgets and max bids recalculate instantly; **every trade is announced**.
 - **Veto:** any manager can call a veto vote. Counting only managers not party to the trade, more than half must veto within 24 hours to void it; non-voters abstain (8-league: a 2-way trade needs 4 of 6, a 3-way needs 3 of 5). Run by the group, not enforced by the tool; it is how the league polices lopsided or repeat trade-backs.
 
