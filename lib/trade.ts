@@ -6,7 +6,7 @@
 import type { Position } from "./config";
 import { getConfig } from "./config";
 import { sql } from "./db";
-import { recordTrade as recordTradeCore } from "./trade-core.mjs";
+import { recordTrade as recordTradeCore, voidTrade as voidTradeCore } from "./trade-core.mjs";
 
 export interface TradeRejection {
   ok: false;
@@ -45,4 +45,21 @@ export async function recordTrade(args: {
   actor: string;
 }): Promise<TradeResult> {
   return (await recordTradeCore(sql, getConfig(), args)) as TradeResult;
+}
+
+export interface TradeVoidSuccess {
+  ok: true;
+  tradeId: number;
+  players: string[];
+}
+
+export type TradeVoidResult = TradeVoidSuccess | TradeRejection;
+
+/** Void a trade against the app's pool + config (the league veto). */
+export async function voidTrade(args: {
+  tradeId: number;
+  reason?: string;
+  actor: string;
+}): Promise<TradeVoidResult> {
+  return (await voidTradeCore(sql, getConfig(), args)) as TradeVoidResult;
 }

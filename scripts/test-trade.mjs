@@ -15,7 +15,7 @@ import { readFileSync } from "node:fs";
 import postgres from "postgres";
 import { buildConfig, walletBudget } from "../lib/config-core.mjs";
 import { recordSale } from "../lib/draft-core.mjs";
-import { recordTrade } from "../lib/trade-core.mjs";
+import { recordTrade, voidTrade } from "../lib/trade-core.mjs";
 import { buildStatePayload } from "../lib/state-core.mjs";
 import { editSale, voidSale } from "../lib/corrections-core.mjs";
 
@@ -319,6 +319,57 @@ try {
     report(`race #${i}: no fixture manager over budget`, !anyNeg, "");
   }
   report("race: all iterations coherent", raceOk, "");
+
+  // --- THE VETO: voiding a trade unwinds it -----------------------------
+  // Any manager may call a veto vote within 24 hours, so a recorded trade
+  // must be undoable as a VOID (it stops having happened), not only by
+  // entering a compensating reverse trade.
+  {
+    const before = await buildStatePayload(sql, cfg);
+    const aBefore = before.managers.find((m) => m.id === A);
+    const bBefore = before.managers.find((m) => m.id === B);
+    const t = await recordTrade(sql, cfg, {
+      managerA: A, managerB: B, playersAToB: [P_A_MID], cashBToA: 150,
+      reason: "to be vetoed", actor: ACTOR,
+    });
+    report("veto: trade recorded", t.ok === true, t.ok ? "" : t.message);
+    report("veto: the trade moved the player", (await ownerOf(P_A_MID)) === B, `owner ${await ownerOf(P_A_MID)}`);
+
+    const dup = await voidTrade(sql, cfg, { tradeId: 987654321, actor: ACTOR });
+    report("veto: unknown trade rejected", dup.ok === false && dup.code === "not_found", dup.message);
+
+    const v = await voidTrade(sql, cfg, { tradeId: t.tradeId, reason: "vetoed by the league", actor: ACTOR });
+    report("veto: void accepted", v.ok === true, v.ok ? "" : v.message);
+    report("veto: the player is back with his original manager", (await ownerOf(P_A_MID)) === A, `owner ${await ownerOf(P_A_MID)}`);
+
+    const after = await buildStatePayload(sql, cfg);
+    const aAfter = after.managers.find((m) => m.id === A);
+    const bAfter = after.managers.find((m) => m.id === B);
+    report("veto: the cash unwinds too (giver)",
+      aAfter.spent === aBefore.spent && aAfter.remaining === aBefore.remaining,
+      `spent ${aBefore.spent}->${aAfter.spent}, remaining ${aBefore.remaining}->${aAfter.remaining}`);
+    report("veto: the cash unwinds too (receiver)",
+      bAfter.spent === bBefore.spent && bAfter.remaining === bBefore.remaining,
+      `spent ${bBefore.spent}->${bAfter.spent}, remaining ${bBefore.remaining}->${bAfter.remaining}`);
+
+    const again = await voidTrade(sql, cfg, { tradeId: t.tradeId, actor: ACTOR });
+    report("veto: voiding twice rejected", again.ok === false && again.code === "already_voided", again.message);
+
+    const [audit] = await sql`select action, reason from audit_log where action = 'trade.void' and entity_id = ${t.tradeId}`;
+    report("veto: the void is audited with its reason",
+      audit != null && audit.reason === "vetoed by the league", audit?.reason ?? "no audit row");
+
+    // A player who moved on in a LATER trade cannot have the earlier one voided.
+    const t1 = await recordTrade(sql, cfg, { managerA: A, managerB: B, playersAToB: [P_A_MID], reason: "first", actor: ACTOR });
+    const t2 = await recordTrade(sql, cfg, { managerA: B, managerB: C, playersAToB: [P_A_MID], reason: "second", actor: ACTOR });
+    report("veto: chained trades recorded", t1.ok === true && t2.ok === true, `${t1.message ?? ""} ${t2.message ?? ""}`);
+    const blocked = await voidTrade(sql, cfg, { tradeId: t1.tradeId, actor: ACTOR });
+    report("veto: voiding a trade whose player moved on is refused",
+      blocked.ok === false && blocked.code === "moved_since", blocked.message);
+    // Unwind the chain so cleanup sees a tidy world.
+    await voidTrade(sql, cfg, { tradeId: t2.tradeId, actor: ACTOR });
+    await voidTrade(sql, cfg, { tradeId: t1.tradeId, actor: ACTOR });
+  }
 } catch (err) {
   console.error("test-trade failed to run:", err);
   failed = true;
