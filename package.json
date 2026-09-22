@@ -27,6 +27,7 @@
     "test:periods": "node --env-file=.env scripts/test-periods.mjs",
     "test:waiver-form": "node --env-file=.env scripts/test-waiver-form.mjs",
     "test:waiver-engine": "node scripts/test-waiver-engine.mjs",
+    "test:waiver-priority": "node scripts/test-waiver-priority.mjs",
     "test:waiver-resolution": "node --env-file=.env scripts/test-waiver-resolution.mjs"
   },
   "dependencies": {

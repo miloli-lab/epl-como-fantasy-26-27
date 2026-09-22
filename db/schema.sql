@@ -389,3 +389,15 @@ create table if not exists waiver_bids (
 create index if not exists sales_manager_idx on sales(manager_id);
 create index if not exists lot_events_player_idx on lot_events(player_id);
 create index if not exists audit_log_created_idx on audit_log(created_at);
+
+-- Bid PRIORITY (waiver 1, Sep 2026): the manager's own preference order over
+-- their bids, independent of the dollar amounts, so a cheap top target can
+-- claim a drop slot ahead of a pricier fallback. NULL on every row written
+-- before the feature, and NULL is read as "dollar order", which resolves
+-- exactly as the pre-priority engine did.
+alter table waiver_bids add column if not exists priority integer;
+
+-- Which of the manager's OWN winning bids consumed the slot or the money this
+-- bid needed. Powers the log line "skipped: higher-priority bid already used
+-- this slot"; purely explanatory, never an input to the walk.
+alter table waiver_outcomes add column if not exists blocked_by_player_id integer references players(id);

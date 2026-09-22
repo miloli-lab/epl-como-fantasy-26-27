@@ -1950,7 +1950,8 @@ a.squad-row.squad-row-link:hover { background: var(--chip); }
 
 /* Bid rows, step 3 */
 .wv-screen .bid-row-wrap { margin: 0 0 14px; }
-.wv-screen .bid-row { display: grid; grid-template-columns: 1fr 110px 34px; gap: 10px; align-items: start; }
+.wv-screen .bid-row { display: grid; grid-template-columns: 64px 1fr 110px 34px; gap: 10px; align-items: start; }
+.wv-screen .bid-row .drop-ctrls { padding-top: 8px; }
 .wv-screen .bid-row input { width: 100%; }
 .wv-screen .remove-bid { width: 34px; height: 34px; padding: 0; border-radius: 50%; font-size: 16px; line-height: 1; color: var(--muted); }
 .wv-screen .typeahead-list { position: absolute; top: calc(100% + 3px); left: 0; right: 0; background: var(--card); border-radius: 8px; box-shadow: var(--shadow-md); z-index: 20; max-height: 220px; overflow-y: auto; }
@@ -1987,6 +1988,7 @@ a.squad-row.squad-row-link:hover { background: var(--chip); }
   .wv-screen .kd-toggle { order: 4; }
   .wv-screen .drop-ctrls { order: 5; }
   .wv-screen .bid-row { grid-template-columns: 1fr; }
+  .wv-screen .bid-row .drop-ctrls { order: -1; padding-top: 0; }
   .wv-screen .remove-bid { justify-self: end; }
 }
 

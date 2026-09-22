@@ -353,12 +353,17 @@ function RulebookBody() {
             a waiver are tradeable straight away.
           </p>
           <p>
-            <strong>The veto:</strong> any manager can call a veto vote on a trade. Counting only the
-            managers who are not party to the trade, if more than half of them veto within 24 hours,
-            the trade is void; anyone who does not vote in time simply abstains. For an eight-manager
-            league a two-way trade needs 4 of the other 6 to veto, and a three-way trade needs 3 of the
-            other 5. The veto is run by the group, not enforced by the tool, and it is how the league
-            polices lopsided or repeat trade-backs.
+            <strong>The veto vote:</strong> every trade goes to a veto vote automatically. Nobody
+            has to call for one. The moment a trade is recorded, the other managers have
+            <strong> 24 hours to vote</strong>, and if more than half of them vote to veto, the trade
+            is void. Only managers who are not party to the trade count, and anyone who does not vote
+            in time simply abstains. For an eight-manager league a two-way trade needs 4 of the other
+            6 to veto, and a three-way trade needs 3 of the other 5.
+          </p>
+          <p>
+            The vote is run by the Commissioners by hand, not by the tool, and it is how the league
+            polices lopsided or repeat trade-backs. A vetoed trade is cancelled outright rather than
+            reversed with a second trade, so the record shows it as having never happened.
           </p>
         </div>
       </section>
@@ -450,6 +455,13 @@ function RulebookBody() {
               form warns you but does not stop you.
             </li>
             <li>
+              <strong>Rank your bids.</strong> Put them in the order you actually want them, using
+              the arrows. Your first choice gets first call on your money and your drop slots, even
+              if it is not your biggest bid - so you can want a player badly and still only bid $5
+              on him. Leave the order alone and it stays biggest-first, which is exactly how the
+              form has always behaved.
+            </li>
+            <li>
               <strong>Review and submit.</strong> Resubmit as many times as you like - the latest
               form before the cutoff is the one that counts, and your token history page keeps every
               version.
@@ -477,10 +489,10 @@ function RulebookBody() {
         <h2 className="rb-h2">How waiver winners are decided</h2>
         <div className="rb-card rb-prose">
           <p>
-            At the cutoff, the engine collects every manager&apos;s final form and walks all bids
-            once, highest dollar first. <strong>There is no waiver priority ladder</strong> - no
-            running order that rewards whoever claimed least recently. Money and your own drop
-            nominations decide everything.
+            At the cutoff the engine collects every manager&apos;s final form and works out every
+            award in one go. <strong>There is no waiver priority ladder</strong> - no running order
+            that rewards whoever claimed least recently. Money, your own drop nominations and the
+            order you ranked your bids decide everything.
           </p>
           <ol>
             <li>
@@ -495,6 +507,12 @@ function RulebookBody() {
               your wallet beats the $60 that is pocket change.
             </li>
             <li>
+              <strong>Your own bids are taken in the order you ranked them.</strong> The engine works
+              down your list from your first choice, giving you each player you can still afford and
+              still have a free drop slot for. That is what lets a $5 first choice beat your own $50
+              fallback: the $5 bid claims the slot first, and the $50 bid is then skipped.
+            </li>
+            <li>
               <strong>Skipped bids cost nothing and block nothing.</strong> If the top bid on a
               player cannot win (no slot, no funds), the next-highest bid on that player is
               considered normally. Early wins can also price you out of your own later bids - those
@@ -506,10 +524,17 @@ function RulebookBody() {
             </li>
           </ol>
           <p>
-            The full outcome log - every bid, in order, with why it won or skipped - is published
-            with the results, along with the random seed used for any dead-equal ties, so the whole
-            walk can be replayed and checked. Squads stay at 15 throughout: every win is a
-            one-for-one, same-position swap.
+            <strong>Ranking can cost you a player someone else bid less on.</strong> If you rank a
+            cheap first choice above a pricier bid, and your cheap pick wins, your dearer bid is
+            never contested - so another manager can end up with that player for less than you
+            offered. That is the trade-off you are making when you rank, and it is deliberate.
+          </p>
+          <p>
+            The full outcome log - every bid, with why it won or skipped, including
+            &quot;skipped: a higher-priority bid already used this slot&quot; - is published with the
+            results, along with the random seed used for any dead-equal ties, so the whole round can
+            be replayed and checked. Squads stay at 15 throughout: every win is a one-for-one,
+            same-position swap.
           </p>
         </div>
       </section>

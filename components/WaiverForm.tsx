@@ -89,6 +89,7 @@ interface SavedBid {
   playerId: number;
   amount: number;
   bidOrder: number;
+  priority: number | null;
   name: string;
   teamShort: string | null;
   position: Position;
@@ -249,6 +250,10 @@ export default function WaiverForm() {
   const [squad, setSquad] = useState<SquadPlayer[]>([]);
   const [dropIds, setDropIds] = useState<number[]>([]);
   const [bids, setBids] = useState<BidRow[]>([]);
+  // True once the manager has used the priority arrows (or a saved form
+  // already carried an explicit order). While false, the bid list is kept
+  // sorted by amount descending as rows are added or edited.
+  const [manualBidOrder, setManualBidOrder] = useState(false);
   const nextRowId = useRef(1);
 
   const [submitting, setSubmitting] = useState(false);
@@ -272,6 +277,7 @@ export default function WaiverForm() {
   function resetFormBody() {
     setDropIds([]);
     setBids([]);
+    setManualBidOrder(false);
     nextRowId.current = 1;
   }
 
@@ -305,20 +311,24 @@ export default function WaiverForm() {
             .sort((a, b) => a.priority - b.priority)
             .map((d) => d.playerId),
         );
+        // The context endpoint already returns bids in priority order
+        // (nulls falling back to entry order), so this array order is the
+        // saved priority order - just carry it straight into the rows.
         setBids(
-          json.saved.bids
-            .slice()
-            .sort((a, b) => a.bidOrder - b.bidOrder)
-            .map((b) => ({
-              rowId: nextRowId.current++,
-              playerId: b.playerId,
-              name: b.name,
-              teamShort: b.teamShort,
-              position: b.position,
-              query: b.name,
-              amount: String(b.amount),
-            })),
+          json.saved.bids.map((b) => ({
+            rowId: nextRowId.current++,
+            playerId: b.playerId,
+            name: b.name,
+            teamShort: b.teamShort,
+            position: b.position,
+            query: b.name,
+            amount: String(b.amount),
+          })),
         );
+        // A saved form already has a real order (explicit or dollar-order
+        // fallback); treat it as manual so it is not immediately reshuffled
+        // the moment the manager edits an amount.
+        setManualBidOrder(true);
       }
       setVerifying(false);
     } catch {
@@ -372,16 +382,55 @@ export default function WaiverForm() {
   const dropSummary = useMemo(() => buildDropSummary(squad, dropIds), [squad, dropIds]);
 
   // ---- step 3: bids ----
+
+  // Bid priority is not a separate field on the row - it IS the row's
+  // position in this array (1-based), exactly like drop priority is the
+  // position in dropIds. Sorting/reordering the array is reordering
+  // priority; nothing else needs to track it separately.
+  function sortByAmountDesc(rows: BidRow[]): BidRow[] {
+    return rows
+      .map((b, i) => ({ b, i }))
+      .sort((x, y) => {
+        const ax = x.b.amount === "" || Number.isNaN(Number(x.b.amount)) ? -1 : Number(x.b.amount);
+        const ay = y.b.amount === "" || Number.isNaN(Number(y.b.amount)) ? -1 : Number(y.b.amount);
+        if (ay !== ax) return ay - ax;
+        return x.i - y.i; // stable for equal/blank amounts
+      })
+      .map((x) => x.b);
+  }
+
   function addBidRow() {
-    setBids((prev) => [
-      ...prev,
-      { rowId: nextRowId.current++, playerId: null, name: "", teamShort: null, position: null, query: "", amount: "" },
-    ]);
+    setBids((prev) => {
+      const next = [
+        ...prev,
+        { rowId: nextRowId.current++, playerId: null, name: "", teamShort: null, position: null, query: "", amount: "" },
+      ];
+      return manualBidOrder ? next : sortByAmountDesc(next);
+    });
   }
 
   function removeBidRow(rowId: number) {
     setBids((prev) => prev.filter((b) => b.rowId !== rowId));
     if (activeTypeahead === rowId) setActiveTypeahead(null);
+  }
+
+  function moveBid(rowId: number, dir: -1 | 1) {
+    setManualBidOrder(true);
+    setBids((prev) => {
+      const pos = prev.findIndex((b) => b.rowId === rowId);
+      const newPos = pos + dir;
+      if (pos < 0 || newPos < 0 || newPos >= prev.length) return prev;
+      const next = prev.slice();
+      const tmp = next[pos];
+      next[pos] = next[newPos];
+      next[newPos] = tmp;
+      return next;
+    });
+  }
+
+  function sortBidsByAmount() {
+    setManualBidOrder(false);
+    setBids((prev) => sortByAmountDesc(prev));
   }
 
   function updateBidQuery(rowId: number, query: string) {
@@ -410,7 +459,10 @@ export default function WaiverForm() {
   }
 
   function updateBidAmount(rowId: number, amount: string) {
-    setBids((prev) => prev.map((b) => (b.rowId === rowId ? { ...b, amount } : b)));
+    setBids((prev) => {
+      const next = prev.map((b) => (b.rowId === rowId ? { ...b, amount } : b));
+      return manualBidOrder ? next : sortByAmountDesc(next);
+    });
   }
 
   const remaining = context?.remaining ?? 0;
@@ -452,7 +504,10 @@ export default function WaiverForm() {
     .map((id) => squad.find((p) => p.playerId === id))
     .filter((p): p is SquadPlayer => p != null);
 
-  const reviewBids = validBids.slice().sort((a, b) => Number(b.amount) - Number(a.amount));
+  // validBids is filtered out of bids with the filter preserving order, so
+  // it is already in the manager's priority order (row position = priority).
+  // No re-sort here - Step 4 shows priority order, not amount order.
+  const reviewBids = validBids;
 
   async function submit() {
     if (!context) return;
@@ -465,7 +520,14 @@ export default function WaiverForm() {
         body: JSON.stringify({
           managerId: context.manager.id,
           drops: dropIds.map((playerId) => ({ playerId })),
-          bids: validBids.map((b) => ({ playerId: b.playerId as number, amount: Number(b.amount) })),
+          // priority is 1-based and follows on-screen order, which is the
+          // same order this array is sent in (that order is also the
+          // dollar-amount tie-break - see the BidRow doc comment above).
+          bids: validBids.map((b, i) => ({
+            playerId: b.playerId as number,
+            amount: Number(b.amount),
+            priority: i + 1,
+          })),
         }),
       });
       const json = (await res.json()) as SubmitOk | ApiRejection;
@@ -521,6 +583,13 @@ export default function WaiverForm() {
         {headerPeriod?.cutoffAt ? ` Due ${formatCutoff(headerPeriod.cutoffAt)}.` : ""}
         {countdown ? ` ${countdown}.` : ""}
       </p>
+
+      <div className="note banner-resub">
+        <b className="tag">New: bid priority</b>
+        You can now put your bids in the order you want them. Your top ranked bid gets first call on
+        your money and your drop slots, even if it is not your biggest bid. If you have already
+        submitted a form, it still counts exactly as before, resubmit only if you want to use this.
+      </div>
 
       <section id="wv-form-card">
         <div className="steps">
@@ -709,6 +778,12 @@ export default function WaiverForm() {
         ) : step === 3 ? (
           <div>
             <h2>Step 3 of 4, blind bids</h2>
+            <div className="note banner-resub">
+              <b className="tag">New: bid priority</b>
+              You can now put your bids in the order you want them. Your top ranked bid gets first
+              call on your money and your drop slots, even if it is not your biggest bid. Use the
+              arrows below to rank a bid, or Sort by amount to reset to biggest-first.
+            </div>
             <p className="statusline" style={{ margin: "0 0 6px", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.06em", fontSize: 11 }}>
               Your win rights this round
             </p>
@@ -739,13 +814,32 @@ export default function WaiverForm() {
                   No bids yet. Add a bid for any free agent you want to win.
                 </p>
               ) : (
-                bids.map((b) => {
+                bids.map((b, i) => {
                   const amountErr = bidAmountError(b);
                   const posWarn = bidPositionWarning(b);
                   const matches = activeTypeahead === b.rowId ? freeAgentMatches(b.query) : [];
                   return (
                     <div className="bid-row-wrap" key={b.rowId}>
                       <div className="bid-row">
+                        <span className="drop-ctrls">
+                          <span className="drop-num">{i + 1}</span>
+                          <button
+                            className="arrow-btn"
+                            onClick={() => moveBid(b.rowId, -1)}
+                            disabled={i === 0}
+                            title="Raise priority"
+                          >
+                            &#8593;
+                          </button>
+                          <button
+                            className="arrow-btn"
+                            onClick={() => moveBid(b.rowId, 1)}
+                            disabled={i === bids.length - 1}
+                            title="Lower priority"
+                          >
+                            &#8595;
+                          </button>
+                        </span>
                         <div style={{ position: "relative" }}>
                           <input
                             type="text"
@@ -803,6 +897,7 @@ export default function WaiverForm() {
               )}
             </div>
             <button onClick={addBidRow}>+ Add bid</button>
+            <button onClick={sortBidsByAmount}>Sort by amount</button>
             <div className="bid-strip">
               <div>
                 <span className="slab">Bids entered</span>
@@ -856,7 +951,7 @@ export default function WaiverForm() {
               )}
             </div>
             <p className="statusline" style={{ margin: "0 0 4px" }}>
-              Bids, highest to lowest
+              Bids, in priority order
             </p>
             <div style={{ marginBottom: 18 }}>
               {reviewBids.length === 0 ? (
@@ -864,10 +959,11 @@ export default function WaiverForm() {
                   No bids entered.
                 </p>
               ) : (
-                reviewBids.map((b) => {
+                reviewBids.map((b, i) => {
                   const matched = b.position != null && dropCounts[b.position] > 0;
                   return (
                     <div className="squad-row" key={b.rowId}>
+                      <span className="drop-num">{i + 1}</span>
                       <span className={`posmark ${posMark(b.position)}`}>{b.position ?? "?"}</span>
                       <span className="sq-name">{b.name || "Unnamed"}</span>
                       <span className="chip">{b.teamShort ?? ""}</span>

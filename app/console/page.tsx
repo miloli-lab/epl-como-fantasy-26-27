@@ -52,6 +52,34 @@ interface WaiverOutcomeRow {
     | "skipped_capacity"
     | "lost_tie";
   price: number | null;
+  /** The manager's OWN winning bid that consumed the slot or money this bid
+   * needed. Set only by the priority engine; explanatory, never an input. */
+  blockedByPlayerId?: number | null;
+}
+
+
+/** Plain-English reason for one outcome row, for the console table. */
+function outcomeReason(o: WaiverOutcomeRow): string {
+  switch (o.outcome) {
+    case "won":
+      return "won";
+    case "lost_tie":
+      return "lost the tie (equal bid, bigger purse)";
+    case "player_taken":
+      return "player already taken";
+    case "skipped_position":
+      return "no drop nominated in that position";
+    case "skipped_capacity":
+      return o.blockedByPlayerId != null
+        ? `skipped: a higher-priority bid (player ${o.blockedByPlayerId}) already used this slot`
+        : "skipped: no drop slot left in that position";
+    case "skipped_funds":
+      return o.blockedByPlayerId != null
+        ? `skipped: a higher-priority bid (player ${o.blockedByPlayerId}) already used the money`
+        : "skipped: not enough money left";
+    default:
+      return o.outcome;
+  }
 }
 
 interface WaiverOutcomeManager {
@@ -63,6 +91,7 @@ interface WaiverResolveResult {
   ok: true;
   dryRun: boolean;
   applied: boolean;
+  engine?: "priority" | "dollar";
   seed: string;
   winCount: number;
   formCount: number;
@@ -1125,6 +1154,7 @@ export default function Console() {
                     <th>Player</th>
                     <th>Amount</th>
                     <th>Outcome</th>
+                    <th>Why</th>
                     <th>Price</th>
                   </tr>
                 </thead>
@@ -1136,6 +1166,7 @@ export default function Console() {
                       <td>{o.playerId}</td>
                       <td>{money(o.amount)}</td>
                       <td>{o.outcome}</td>
+                      <td>{outcomeReason(o)}</td>
                       <td>{money(o.price)}</td>
                     </tr>
                   ))}

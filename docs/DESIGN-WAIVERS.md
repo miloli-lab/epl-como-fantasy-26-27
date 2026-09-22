@@ -196,6 +196,46 @@ Consequences worth stating plainly:
 - Funds are checked against the working budget, so early wins can price a manager out of their own later bids; those later bids skip without spending.
 - Any manager with no effective form simply sits the period out.
 
+### 4.2b Bid priority (added Sep 2026, behind `waiverBidPriority`)
+
+Managers may rank their own bids, so a cheap first choice can claim a drop slot
+ahead of a pricier fallback. The flag picks the engine; with it off, section 4.2
+above is what runs.
+
+The priority engine is **propose-and-hold** (deferred acceptance), not a rounds
+model. Managers propose their bids in their own priority order, taking whatever
+still fits their slots and wallet; each player holds the best proposal on it -
+highest dollar, then smaller purse, then seed, exactly as in 4.2 - and rejects
+the rest permanently; a rejected manager gets the slot and money back and
+proposes their next choice. It repeats until nobody can propose anything new.
+
+Three properties the build depends on:
+
+- **Backward compatible.** A form with no priority data, or priority equal to
+  dollar order, resolves EXACTLY as 4.2 does, reason codes included. The 4.2
+  walk never frees a resource, it only consumes; the only thing that frees one
+  here is being outbid, which in 4.2 means the manager never held that player.
+  Proved by fuzzing thousands of synthetic leagues through both engines and
+  comparing logs field by field (`scripts/test-waiver-priority.mjs`).
+  "No priority" means the order the 4.2 walk itself would have used, not a
+  locally recomputed dollar order: equal-amount bids can sit in a form-order
+  cycle that 4.2 breaks by seed, and recomputing gets those cases wrong.
+- **It must RELEASE as well as propose.** Budgets make the choice non-monotone:
+  being outbid hands back money, which can make a pricier bid affordable and
+  push out a cheaper one already tentatively held. A stale hold left behind
+  wins a player 4.2 would have skipped.
+- **Terminates.** A manager's chosen set is a pure function of which of their
+  bids have been rejected, and rejections only accumulate, so there is no cycle
+  and no deadlock. A lower-priority bid blocked by an unresolved higher-priority
+  one resolves itself: if the higher bid wins the slot was genuinely spent, and
+  if it loses the slot comes back.
+
+The rule that bends: "highest dollar wins" now means highest dollar **among
+bids actually in contention**. A manager who ranks a cheap player first is
+choosing not to pursue their own dearer bid, so another manager can win that
+player for less than the first manager offered. This is inherent to any
+priority feature, and the rulebook states it plainly.
+
 ### 4.3 Worked example, four managers
 
 Squads are full (15/15). Start-of-round remaining: Manager A $120, Manager B $95, Manager C $260, Manager D $40.
