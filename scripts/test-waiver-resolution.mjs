@@ -9,6 +9,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 import postgres from "postgres";
+import { withFutureCutoffs } from "./test-clock.mjs";
 import { buildConfig, walletBudget } from "../lib/config-core.mjs";
 import { backfillBidOne, getSnapshot, listPeriods } from "../lib/period-core.mjs";
 import { setManagerToken, submitWaiverForm } from "../lib/waiver-core.mjs";
@@ -32,7 +33,7 @@ const sql = postgres(url, { max: 6 });
 const base = JSON.parse(readFileSync(join(root, "league.config.json"), "utf8"));
 const localPath = join(root, "league.config.local.json");
 const local = existsSync(localPath) ? JSON.parse(readFileSync(localPath, "utf8")) : undefined;
-const cfg = buildConfig(base, local);
+const cfg = withFutureCutoffs(buildConfig(base, local));
 
 let failed = false;
 function report(name, ok, detail = "") {
@@ -130,6 +131,32 @@ try {
   });
   report("trades paused between cutoff and publication",
     paused.ok === false && paused.code === "trades_paused", paused.message);
+
+  // lateEntry (script-only): a trade agreed before the cutoff but entered
+  // after it. Refused without a reason; with one it records and flags the
+  // audit row. The success path runs in a rolled-back transaction so the
+  // rest of this suite sees an unchanged world.
+  const lateNoReason = await recordTrade(sql, cfg, {
+    managerA: mA.id, managerB: mB.id, playersAToB: [], playersBToA: [],
+    cashAToB: 1, cashBToA: 0, actor: "test", lateEntry: true,
+  });
+  report("late-entry trade needs a reason",
+    lateNoReason.ok === false && lateNoReason.code === "reason_required", lateNoReason.message);
+  let lateOk = null;
+  let lateAudit = null;
+  await sql.begin(async (tx) => {
+    const nested = new Proxy(tx, { get: (t, k) => (k === "begin" ? (fn) => t.savepoint(fn) : t[k]) });
+    lateOk = await recordTrade(nested, cfg, {
+      managerA: mA.id, managerB: mB.id, playersAToB: [], playersBToA: [],
+      cashAToB: 1, cashBToA: 0, actor: "test", lateEntry: true, reason: "agreed before the cutoff",
+    });
+    if (lateOk.ok) {
+      [lateAudit] = await tx`select after from audit_log where action = 'trade.create' and entity_id = ${lateOk.tradeId}`;
+    }
+    throw new Error("rollback");
+  }).catch((e) => { if (e.message !== "rollback") throw e; });
+  report("late-entry trade with a reason records during the blackout", lateOk?.ok === true, lateOk?.message);
+  report("late-entry audit row is flagged", lateAudit?.after?.lateEntry === true);
 
   // The blackout holds EVERY money-state mutation, not just trades: a void,
   // edit or manual sale in this window would change the budgets and rosters

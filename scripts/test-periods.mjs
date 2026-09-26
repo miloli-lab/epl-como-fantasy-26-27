@@ -7,6 +7,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 import postgres from "postgres";
+import { withFutureCutoffs } from "./test-clock.mjs";
 import { buildConfig, configPeriods } from "../lib/config-core.mjs";
 import {
   seedPeriods,
@@ -33,7 +34,7 @@ const sql = postgres(url, { max: 4 });
 const base = JSON.parse(readFileSync(join(root, "league.config.json"), "utf8"));
 const localPath = join(root, "league.config.local.json");
 const local = existsSync(localPath) ? JSON.parse(readFileSync(localPath, "utf8")) : undefined;
-const cfg = buildConfig(base, local);
+const cfg = withFutureCutoffs(buildConfig(base, local));
 
 let failed = false;
 function report(name, ok, detail = "") {
